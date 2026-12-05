@@ -6,6 +6,8 @@ from lxml import etree
 EXT_ID='ca.on.mlitsd.extensions.filterselect'; VER='1.0.0'
 URL='https://ermiasgelaye.github.io/Tableau-Extension-ExportAll/filterselect/'
 src,dst,lang,spec=sys.argv[1:5]; spec=json.load(open(spec))
+if len(sys.argv)>5 and sys.argv[5]=='--multi':
+    EXT_ID='ca.on.mlitsd.extensions.filtermulti'; URL='https://ermiasgelaye.github.io/Tableau-Extension-ExportAll/filterselect/multi.html'
 t=etree.parse(src); root=t.getroot()
 cap={}
 for c in root.iter('column'):
@@ -48,6 +50,6 @@ de.find('description').text='Accessible dropdown with type-ahead that sets a Tab
 de.find('min-api-version').text='1.4'; de.find('source-location/url').text=URL
 cm=de.find('context-menu')
 if cm is not None: de.remove(cm)
-for tx in new.iter('text'): tx.text='Filter select'
+for tx in new.iter('text'): tx.text='Filter select' if 'filterselect' in EXT_ID else 'Filter multi-select'
 refs.append(new)
 t.write(dst,xml_declaration=True,encoding='utf-8'); print('replaced',n)
