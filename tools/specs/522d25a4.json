@@ -1,0 +1,36 @@
+{
+ "patch": [
+  {
+   "dash": "Collective Agreements Listing",
+   "field": "sub-industry filter",
+   "set": {
+    "parentField": "Industry filter",
+    "domain": "relevant"
+   }
+  },
+  {
+   "dash": "Overview",
+   "field": "SUB-INDUSTRY (copy)",
+   "set": {
+    "parentField": "INDUSTRY (copy)",
+    "domain": "relevant"
+   }
+  },
+  {
+   "dash": "Wage trend",
+   "field": "sub-industry",
+   "set": {
+    "parentField": "Industry_CPI",
+    "domain": "relevant"
+   }
+  },
+  {
+   "dash": "Wage trend",
+   "field": "sub-industry (copy)",
+   "set": {
+    "parentField": "Industry_new",
+    "domain": "relevant"
+   }
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+ "patch": [
+  {
+   "dash": "Liste des conventions",
+   "field": "sub-industry filter",
+   "set": {
+    "parentField": "Industry filter",
+    "domain": "relevant"
+   }
+  },
+  {
+   "dash": "Vue d",
+   "field": "SUB-INDUSTRY (copy)",
+   "set": {
+    "parentField": "INDUSTRY (copy)",
+    "domain": "relevant"
+   }
+  },
+  {
+   "dash": "Tendances",
+   "field": "sub-industry",
+   "set": {
+    "parentField": "Industry_CPI",
+    "domain": "relevant"
+   }
+  },
+  {
+   "dash": "Tendances",
+   "field": "sub-industry (copy)",
+   "set": {
+    "parentField": "Industry_new",
+    "domain": "relevant"
+   }
+  }
+ ]
+}

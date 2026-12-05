@@ -1,0 +1,17 @@
+{
+ "convert": [
+  {
+   "dash": "Toutes les conventions",
+   "zone": "3354",
+   "mode": "param",
+   "label": "Industrie"
+  },
+  {
+   "dash": "Industries et syndicats",
+   "zone": "3236",
+   "mode": "param",
+   "label": "Industrie",
+   "showAll": false
+  }
+ ]
+}

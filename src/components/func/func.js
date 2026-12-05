@@ -211,7 +211,7 @@ const exportToExcel = (meta, env, filename) => new Promise((resolve, reject) => 
     var wbout = XLSX.write(wb,wopts);
     saveAs(new Blob([wbout],{type:"application/octet-stream"}), xlsFile);
     resolve();
-  });
+  }).catch(reject);
 });
 
 

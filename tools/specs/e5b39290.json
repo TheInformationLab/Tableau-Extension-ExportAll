@@ -1,0 +1,36 @@
+{
+ "convert": [
+  {
+   "dash": "Collective Agreements Listing",
+   "zone": "3591",
+   "mode": "filter",
+   "label": "Industry"
+  },
+  {
+   "dash": "Collective Agreements Listing",
+   "zone": "3601",
+   "mode": "filter",
+   "label": "Sub-industry",
+   "parentField": "Industry"
+  },
+  {
+   "dash": "Industry Analysis",
+   "zone": "1394",
+   "mode": "filter",
+   "label": "Industry"
+  },
+  {
+   "dash": "Wage Provision",
+   "zone": "3573",
+   "mode": "filter",
+   "label": "Industry"
+  },
+  {
+   "dash": "Wage Provision",
+   "zone": "3574",
+   "mode": "filter",
+   "label": "Sub-industry",
+   "parentField": "Industry"
+  }
+ ]
+}

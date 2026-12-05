@@ -1,0 +1,102 @@
+/* Ontario Design System–aligned primary button, ministry colour #0066CC */
+
+.on-export {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  height: 100%;
+  padding: 0;
+  box-sizing: border-box;
+  background: transparent;
+}
+
+.on-export__button {
+  font-family: 'Open Sans', Arial, sans-serif;
+  /* Tableau 16 pt = 21.33px: same size as the dashboards' other text */
+  font-size: 21.333px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+  background-color: #0066cc;
+  border: 2px solid #0066cc;
+  border-radius: 4px;
+  /* One consistent size on every dashboard: 288 x 48px (fits the French
+     label "Télécharger les données" at 21.33px and meets the 48px touch
+     target); shrinks only if a zone is smaller. */
+  height: min(48px, 100vh);
+  width: min(288px, 100vw);
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+}
+
+.on-export__button:hover {
+  background-color: #004c99;
+  border-color: #004c99;
+  text-decoration: underline;
+}
+
+.on-export__button:active {
+  background-color: #003d7a;
+  border-color: #003d7a;
+}
+
+/* Visible keyboard focus (WCAG 2.4.7). Ontario Design System focus colour. */
+.on-export__button:focus {
+  outline: none;
+}
+.on-export__button:focus-visible {
+  /* focus ring drawn inside the button so it never needs extra room:
+     white 3px ring on darker blue (8.6:1) */
+  outline: 3px solid #ffffff;
+  outline-offset: -6px;
+  background-color: #004c99;
+  border-color: #004c99;
+}
+
+/* Loading / not-yet-configured state: still readable, still focusable. */
+.on-export__button[aria-disabled='true'] {
+  background-color: #e0e0e0;
+  border-color: #e0e0e0;
+  color: #4d4d4d; /* 6.7:1 on #e0e0e0 */
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
+/* Windows High Contrast / forced colours */
+@media (forced-colors: active) {
+  .on-export__button {
+    border: 2px solid ButtonText;
+  }
+  .on-export__button:focus-visible {
+    outline: 3px solid Highlight;
+  }
+  .on-export__button[aria-disabled='true'] {
+    color: GrayText;
+    border-color: GrayText;
+  }
+}
+
+/* Visually hidden live region (still read by screen readers) */
+.on-export__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

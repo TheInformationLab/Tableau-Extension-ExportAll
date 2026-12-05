@@ -1,0 +1,10 @@
+{
+ "convert": [
+  {
+   "dash": "List of current",
+   "zone": "3293",
+   "mode": "filter",
+   "label": "Industry"
+  }
+ ]
+}

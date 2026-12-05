@@ -1,0 +1,22 @@
+{
+ "convert": [
+  {
+   "dash": "Industry analysis",
+   "zone": "3314",
+   "mode": "filter",
+   "label": "Industry"
+  },
+  {
+   "dash": "Work disruptions listing",
+   "zone": "3506",
+   "mode": "filter",
+   "label": "Industry"
+  },
+  {
+   "dash": "Work disruptions listing",
+   "zone": "3508",
+   "mode": "filter",
+   "label": "Industry"
+  }
+ ]
+}

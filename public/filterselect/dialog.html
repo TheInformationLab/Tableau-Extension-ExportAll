@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filtre</title>
+<style>
+  @font-face { font-family: "Open Sans"; font-weight: 400; font-display: swap;
+    src: url("../yearinput/open-sans-latin-400-normal.woff2") format("woff2"); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #fff; color: #000; font-family: "Open Sans", Arial, sans-serif; font-size: 16px; }
+  .wrap { display: flex; flex-direction: column; height: 100%; padding: 20px; gap: 12px; }
+  h1 { margin: 0; font-size: 20px; font-weight: 700; }
+  label.search { font-weight: 700; }
+  input.q { width: 100%; height: 48px; padding: 0 12px; border: 2px solid #000; border-radius: 4px;
+    font: inherit; font-size: 16px; color: #000; background: #fff; }
+  input.q:focus { outline: 3px solid #009adb; outline-offset: 2px; }
+  .count { color: #4d4d4d; font-size: 14px; min-height: 20px; }
+  ul { list-style: none; margin: 0; padding: 4px 0; flex: 1 1 auto; overflow-y: auto; border: 1px solid #757575; border-radius: 4px; }
+  li label { display: flex; align-items: center; gap: 10px; padding: 8px 12px; cursor: pointer; line-height: 1.4; }
+  li label:hover { background: #f2f2f2; }
+  li.all label { font-weight: 700; border-bottom: 1px solid #ccc; }
+  input[type=checkbox] { width: 20px; height: 20px; margin: 0; flex: 0 0 auto; accent-color: #0066cc; }
+  input[type=checkbox]:focus-visible { outline: 3px solid #009adb; outline-offset: 2px; }
+  .actions { display: flex; gap: 12px; justify-content: flex-end; }
+  .btn { min-width: 120px; height: 44px; padding: 0 20px; border-radius: 4px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+  .primary { background: #0066cc; color: #fff; border: 2px solid #0066cc; }
+  .primary:hover { background: #004c99; border-color: #004c99; }
+  .secondary { background: #fff; color: #0066cc; border: 2px solid #0066cc; }
+  .secondary:hover { background: #e8f0fa; }
+  .btn:focus-visible { outline: 3px solid #009adb; outline-offset: 2px; }
+  @media (forced-colors: active) { .btn, input.q { border: 2px solid ButtonText; } }
+</style>
+</head>
+<body>
+<div class="wrap" role="dialog" aria-modal="true" aria-labelledby="ttl">
+  <h1 id="ttl">Filtre</h1>
+  <label class="search" for="q" id="qlbl">Rechercher</label>
+  <input class="q" id="q" type="search" autocomplete="off" spellcheck="false" aria-controls="list" aria-describedby="count">
+  <div class="count" id="count" role="status" aria-live="polite"></div>
+  <ul id="list" aria-labelledby="ttl"></ul>
+  <div class="actions">
+    <button class="btn secondary" id="cancel" type="button">Annuler</button>
+    <button class="btn primary" id="apply" type="button">Appliquer</button>
+  </div>
+</div>
+<script src="../yearinput/tableau.extensions.1.4.0.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  var MAX = 300;
+  var T = {
+    fr: { all: "Tous", search: "Rechercher", apply: "Appliquer", cancel: "Annuler",
+          shown: function (n, t) { return n === t ? t + " choix" : n + " sur " + t + " choix affichés"; },
+          more: function (n) { return "Les " + n + " premiers résultats sont affichés. Précisez la recherche."; },
+          none: "Aucun résultat." },
+    en: { all: "All", search: "Search", apply: "Apply", cancel: "Cancel",
+          shown: function (n, t) { return n === t ? t + " options" : n + " of " + t + " options shown"; },
+          more: function (n) { return "First " + n + " results shown. Refine your search."; },
+          none: "No results." }
+  };
+  var q = document.getElementById("q"), list = document.getElementById("list"), count = document.getElementById("count");
+  var data, L, sel, allOn;
+  function norm(s) { return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
+  function key(v) { return JSON.stringify(v); }
+  function row(text, checked, onchange, cls) {
+    var li = document.createElement("li"); if (cls) li.className = cls;
+    var lab = document.createElement("label"), cb = document.createElement("input");
+    cb.type = "checkbox"; cb.checked = checked; cb.addEventListener("change", function () { onchange(cb.checked); });
+    lab.appendChild(cb); lab.appendChild(document.createTextNode(text)); li.appendChild(lab); return li;
+  }
+  function render() {
+    var term = norm(q.value.trim());
+    var hits = data.options.filter(function (o) { return !term || norm(o.label).indexOf(term) >= 0; });
+    list.textContent = "";
+    if (!term) list.appendChild(row(L.all, allOn, function (c) { allOn = c; if (c) sel = {}; render(); }, "all"));
+    hits.slice(0, MAX).forEach(function (o) {
+      list.appendChild(row(o.label, !allOn && !!sel[key(o.value)], function (c) {
+        if (allOn) { allOn = false; sel = {}; }
+        if (c) sel[key(o.value)] = o.value; else delete sel[key(o.value)];
+        if (Object.keys(sel).length === 0) allOn = true;
+        if (!term) render(); else { var a = list.querySelector("li.all input"); if (a) a.checked = allOn; }
+      }));
+    });
+    count.textContent = hits.length === 0 ? L.none : (hits.length > MAX ? L.more(MAX) : L.shown(hits.length, data.options.length));
+  }
+  function done(result) { tableau.extensions.ui.closeDialog(result); }
+  document.getElementById("apply").addEventListener("click", function () {
+    var vals = Object.keys(sel).map(function (k) { return sel[k]; });
+    done(JSON.stringify({ selected: allOn || vals.length === 0 ? null : vals }));
+  });
+  document.getElementById("cancel").addEventListener("click", function () { done(JSON.stringify({ cancel: true })); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); done(JSON.stringify({ cancel: true })); } });
+  q.addEventListener("input", render);
+  q.addEventListener("keydown", function (e) { if (e.key === "ArrowDown") { e.preventDefault(); var c = list.querySelector("input"); if (c) c.focus(); } });
+
+  tableau.extensions.initializeDialogAsync().then(function (payload) {
+    data = JSON.parse(payload);
+    L = T[data.lang === "en" ? "en" : "fr"]; document.documentElement.lang = data.lang === "en" ? "en" : "fr";
+    document.getElementById("ttl").textContent = data.label;
+    document.title = data.label;
+    document.getElementById("qlbl").textContent = L.search + " (" + data.label.toLowerCase() + ")";
+    document.getElementById("apply").textContent = L.apply;
+    document.getElementById("cancel").textContent = L.cancel;
+    sel = {}; allOn = data.selected === null;
+    (data.selected || []).forEach(function (v) { sel[key(v)] = v; });
+    q.value = data.query || "";
+    render(); q.focus();
+    if (q.value) q.setSelectionRange(q.value.length, q.value.length);
+  });
+})();
+</script>
+</body>
+</html>

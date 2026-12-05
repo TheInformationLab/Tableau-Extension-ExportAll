@@ -1,0 +1,16 @@
+{
+ "convert": [
+  {
+   "dash": "Analyse de l'industrie",
+   "zone": "3317",
+   "mode": "filter",
+   "label": "Industrie"
+  },
+  {
+   "dash": "Liste des interruptions",
+   "zone": "2261",
+   "mode": "param",
+   "label": "Industrie"
+  }
+ ]
+}

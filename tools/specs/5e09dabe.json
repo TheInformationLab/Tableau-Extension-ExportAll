@@ -1,0 +1,17 @@
+{
+ "convert": [
+  {
+   "dash": "Expiries Listing",
+   "zone": "3354",
+   "mode": "param",
+   "label": "Industry"
+  },
+  {
+   "dash": "Industries and unions",
+   "zone": "3236",
+   "mode": "param",
+   "label": "Industry",
+   "showAll": false
+  }
+ ]
+}

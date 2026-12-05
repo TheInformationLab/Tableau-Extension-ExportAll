@@ -1,0 +1,74 @@
+{
+ "convert": [
+  {
+   "dash": "Analyse industrie",
+   "zone": "1394",
+   "mode": "filter",
+   "label": "Industrie"
+  },
+  {
+   "dash": "Toutes les conventions",
+   "zone": "3863",
+   "mode": "param",
+   "label": "Industrie",
+   "layout": "desk"
+  },
+  {
+   "dash": "Toutes les conventions",
+   "zone": "3912",
+   "mode": "param",
+   "label": "Industrie",
+   "layout": "phone"
+  },
+  {
+   "dash": "Toutes les conventions",
+   "zone": "3866",
+   "mode": "param",
+   "label": "Sous-industrie",
+   "layout": "desk",
+   "parentParam": "Industrie – Liste des conventions collectives",
+   "parentMap": "/tmp/specs/map_liste.json"
+  },
+  {
+   "dash": "Toutes les conventions",
+   "zone": "3913",
+   "mode": "param",
+   "label": "Sous-industrie",
+   "layout": "phone",
+   "parentParam": "Industrie – Liste des conventions collectives",
+   "parentMap": "/tmp/specs/map_liste.json"
+  },
+  {
+   "dash": "Dispositions salariales",
+   "zone": "3831",
+   "mode": "param",
+   "label": "Industrie",
+   "layout": "desk"
+  },
+  {
+   "dash": "Dispositions salariales",
+   "zone": "3916",
+   "mode": "param",
+   "label": "Industrie",
+   "layout": "phone"
+  },
+  {
+   "dash": "Dispositions salariales",
+   "zone": "3834",
+   "mode": "param",
+   "label": "Sous-industrie",
+   "layout": "desk",
+   "parentParam": "Industrie – Dispositions salariales",
+   "parentMap": "/tmp/specs/map_disp.json"
+  },
+  {
+   "dash": "Dispositions salariales",
+   "zone": "3915",
+   "mode": "param",
+   "label": "Sous-industrie",
+   "layout": "phone",
+   "parentParam": "Industrie – Dispositions salariales",
+   "parentMap": "/tmp/specs/map_disp.json"
+  }
+ ]
+}

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import ExportBtn from './ExportBtn/ExportBtn';
 import { initializeMeta, revalidateMeta, saveSettings, setSettings, exportToExcel } from '../func/func';
 import compareVersions from 'compare-versions';
@@ -7,6 +7,26 @@ import compareVersions from 'compare-versions';
 /* global tableau */
 
 function Extension (props) {
+
+  const [busy, setBusy] = useState(false);
+  const [statusMessage, setStatusMessage] = useState('');
+  const [lang, setLang] = useState('en');
+
+  // French if Tableau runs in French or the saved label is French
+  function detectLang(label) {
+    let l = 'en';
+    try {
+      const env = (tableau.extensions.environment.language || '').toLowerCase();
+      if (env.startsWith('fr')) l = 'fr';
+    } catch (e) { /* not initialised yet */ }
+    if (/t[ée]l[ée]charger|donn[ée]es/i.test(label || '')) l = 'fr';
+    document.documentElement.lang = l;
+    return l;
+  }
+  const msg = (key) => ({
+    en: { started: 'Your Excel file has started downloading.', failed: 'The download could not be completed. Please try again.' },
+    fr: { started: 'Le téléchargement de votre fichier Excel a commencé.', failed: 'Le téléchargement n’a pas pu être effectué. Veuillez réessayer.' },
+  })[lang][key];
 
   useEffect(() => {
     console.log('[Extension.js] Props Changed', props);
@@ -53,6 +73,7 @@ function Extension (props) {
         labelSettings = labelSettings.replace(/"/g,'');
         console.log('[Extension.js] initializeAsync Existing Label Settings Found', labelSettings);
         props.updateLabel(labelSettings);
+        setLang(detectLang(labelSettings));
       }
 
       let styleSettings = tableau.extensions.settings.get('buttonStyle');
@@ -93,6 +114,7 @@ function Extension (props) {
       labelSettings = labelSettings.replace(/"/g,'');
       console.log('[Extension.js] refreshSettings Existing Label Settings Found', labelSettings);
       props.updateLabel(labelSettings);
+      setLang(detectLang(labelSettings));
     }
 
     let styleSettings = tableau.extensions.settings.get('buttonStyle');
@@ -112,7 +134,7 @@ function Extension (props) {
 
   function configure () {
     console.log('[Extension.js] Opening configure popup');
-    const popupUrl = `${window.location.origin}/configure`;
+    const popupUrl = `${window.location.origin}${process.env.PUBLIC_URL}/configure`;
     tableau.extensions.ui.displayDialogAsync(popupUrl, null, { height: 500, width: 500 }).then((closePayload) => {
       refreshSettings();
       console.log('[Extension.js] Config window closed', props)
@@ -128,15 +150,27 @@ function Extension (props) {
     });
   }
 
-  function clickExportHandler() {
+  function runExport(env) {
     let sheetSettings = tableau.extensions.settings.get('selectedSheets');
     const meta = JSON.parse(sheetSettings);
+    setBusy(true);
+    setStatusMessage('');
+    return exportToExcel(meta, env, props.filename)
+      .then(() => setStatusMessage(msg('started')))
+      .catch((err) => {
+        console.error('[Extension.js] Export failed', err);
+        setStatusMessage(msg('failed'));
+      })
+      .finally(() => setBusy(false));
+  }
+
+  function clickExportHandler() {
     if (tableau.extensions.environment.context === "server") {
-      exportToExcel(meta, 'server', props.filename);
+      runExport('server');
     } else {
       console.log('[Extension.js] Tableau Version', tableau.extensions.environment.tableauVersion);
       if (compareVersions.compare(tableau.extensions.environment.tableauVersion, '2019.4.0', '>=') ) {
-        exportToExcel(meta, 'desktop', props.filename);
+        runExport('desktop');
       } else {
         desktopExportHandler ();
       }
@@ -144,7 +178,7 @@ function Extension (props) {
   }
 
   function desktopExportHandler () {
-    const popupUrl = `${window.location.origin}/desktopexport`;
+    const popupUrl = `${window.location.origin}${process.env.PUBLIC_URL}/desktopexport`;
     tableau.extensions.ui.displayDialogAsync(popupUrl, '', { height: 350, width: 400 }).then((closePayload) => {
       console.log('[Extension.js] Export window closed')
     }).catch((error) => {
@@ -159,7 +193,7 @@ function Extension (props) {
   }
 
   return (
-    <ExportBtn label={props.label} style={props.style} disabled={props.disabled} export={clickExportHandler}></ExportBtn>
+    <ExportBtn label={props.label} filename={props.filename} disabled={props.disabled} busy={busy} lang={lang} statusMessage={statusMessage} export={clickExportHandler}></ExportBtn>
   );
 }
 

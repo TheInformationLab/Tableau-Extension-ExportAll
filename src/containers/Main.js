@@ -131,7 +131,7 @@ class Main extends Component {
 
   render() {
     return (
-      <BrowserRouter>
+      <BrowserRouter basename={process.env.PUBLIC_URL}>
         <Switch>
           <Route path="/configure">
             <Configure 
