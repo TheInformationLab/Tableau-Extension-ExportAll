@@ -28,7 +28,7 @@ for s in spec:
         ai=etree.SubElement(nz,'add-in',{'add-in-id':EXT_ID,'extension-url':URL,'extension-version':VER,'instance-id':uuid.uuid4().hex.upper()})
         st=etree.SubElement(ai,'instance-settings')
         for k,v in (('mode',s['mode']),('field',field),('sheet',z.get('name') or ''),('domain',s.get('domain', z.get('values') or 'all')),
-                    ('label',s['label']),('lang',lang),('allValue','All'),('fontSize','16')):
+                    ('label',s['label']),('lang',lang),('allValue','All'),('fontSize','16'),('multi','1' if s.get('multi') else '0'),('showAll','0' if s.get('showAll')==False else '1')):
             etree.SubElement(st,'setting',key=k,value=v)
         etree.SubElement(etree.SubElement(ai,'type-settings'),'dashboard')
         zs=z.find('zone-style')

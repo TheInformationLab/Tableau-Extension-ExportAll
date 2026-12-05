@@ -63,13 +63,14 @@
   var sheet = null, param = null;
   var options = [];      // [{label, value}] ; value null = all
   var current = null;    // current label
+  var multi = false, showAll = true, selected = null; // selected: null = all, else array of values
   var T = {
-    fr: { all: "Tous", hint: "Tapez pour chercher ou appuyez sur la flèche vers le bas pour voir la liste, puis Entrée.",
+    fr: { all: "Tous", hint: "Tapez pour chercher ou appuyez sur la flèche vers le bas pour voir la liste, puis Entrée.", hintMulti: "Choix multiples : chaque choix ajoute ou retire une valeur. Choisissez Tous pour tout réinitialiser.",
           none: "Aucun choix ne correspond. Valeur précédente rétablie.", set: function (v) { return "Filtre réglé à " + v + "."; },
-          missing: "Filtre non disponible." },
-    en: { all: "All", hint: "Type to search or press Down Arrow to see the list, then Enter.",
+          missing: "Filtre non disponible.", many: "Valeurs multiples", sel: "✓ sélectionné", added: function (v) { return v + " ajouté."; }, removed: function (v) { return v + " retiré."; } },
+    en: { all: "All", hint: "Type to search or press Down Arrow to see the list, then Enter.", hintMulti: "Multiple choice: each pick adds or removes a value. Choose All to reset.",
           none: "No option matches. Previous value restored.", set: function (v) { return "Filter set to " + v + "."; },
-          missing: "Filter not available." }
+          missing: "Filter not available.", many: "Multiple values", sel: "✓ selected", added: function (v) { return v + " added."; }, removed: function (v) { return v + " removed."; } }
   };
   function setting(k, d) {
     var v = tableau.extensions.settings.get(k);
@@ -81,7 +82,14 @@
   function norm(s) { return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim(); }
   function render() {
     list.textContent = "";
-    options.forEach(function (o) { var el = document.createElement("option"); el.value = o.label; list.appendChild(el); });
+    options.forEach(function (o) { var el = document.createElement("option"); el.value = o.label;
+      if (multi && o.value !== null && selected && selected.indexOf(o.value) >= 0) el.label = T[lang].sel;
+      list.appendChild(el); });
+  }
+  function summary() {
+    if (selected === null) return T[lang].all;
+    if (selected.length === 1) { var o = options.filter(function (x) { return x.value === selected[0]; })[0]; return o ? o.label : String(selected[0]); }
+    return T[lang].many;
   }
   function showCurrent(label) {
     current = label;
@@ -96,19 +104,32 @@
       if (!f) throw new Error("no filter");
       var dt = domainType === "all" ? tableau.FilterDomainType.Database : tableau.FilterDomainType.Relevant;
       return f.getDomainAsync(dt).then(function (dom) {
-        options = [{ label: T[lang].all, value: null }].concat(dom.values.map(function (v) {
+        var vals = dom.values.map(function (v) {
           return { label: v.formattedValue, value: v.value };
-        }).filter(function (o) { return o.label !== "" && o.label !== "Null"; }));
+        }).filter(function (o) { return o.label !== "" && o.label !== "Null"; });
+        options = (showAll ? [{ label: T[lang].all, value: null }] : []).concat(vals);
+        var applied = (f.appliedValues || []).map(function (v) { return v.value; });
+        if (f.isAllSelected || applied.length === 0) selected = null;
+        else if (f.isExcludeMode) selected = vals.map(function (o) { return o.value; }).filter(function (v) { return applied.indexOf(v) < 0; });
+        else selected = applied;
+        if (selected && selected.length >= vals.length && vals.length > 1) selected = null;
+        if (selected === null && !showAll && f.appliedValues && f.appliedValues.length) selected = [f.appliedValues[0].value];
         render();
-        var cur = (f.isAllSelected || !f.appliedValues || f.appliedValues.length !== 1) ? T[lang].all : f.appliedValues[0].formattedValue;
-        showCurrent(cur);
+        showCurrent(summary());
       });
     });
   }
   function applyFilter(o) {
-    var p = o.value === null ? sheet.clearFilterAsync(fieldName)
-                             : sheet.applyFilterAsync(fieldName, [o.value], tableau.FilterUpdateType.Replace);
-    return p;
+    var msg;
+    if (o.value === null) selected = null;
+    else if (multi) {
+      var cur = selected ? selected.slice() : [], i = cur.indexOf(o.value);
+      if (i >= 0) { cur.splice(i, 1); msg = T[lang].removed(o.label); } else { cur.push(o.value); msg = T[lang].added(o.label); }
+      selected = cur.length ? cur : null;
+    } else selected = [o.value];
+    var p = selected === null ? sheet.clearFilterAsync(fieldName)
+                              : sheet.applyFilterAsync(fieldName, selected, tableau.FilterUpdateType.Replace);
+    return p.then(function () { render(); return msg; });
   }
   // ---- parameter mode
   function loadParam() {
@@ -126,7 +147,7 @@
   function commit() {
     var typed = input.value.trim();
     if (typed === "" ) { input.value = current; return; }
-    if (typed === current) { input.removeAttribute("aria-invalid"); return; }
+    if (typed === current && !(multi && selected && selected.length === 1)) { input.value = current; input.removeAttribute("aria-invalid"); return; }
     var o = options.filter(function (x) { return norm(x.label) === norm(typed); })[0];
     if (!o) {
       var starts = options.filter(function (x) { return norm(x.label).indexOf(norm(typed)) === 0; });
@@ -139,8 +160,8 @@
     }
     input.removeAttribute("aria-invalid");
     input.value = o.label;
-    var p = mode === "param" ? param.changeValueAsync(o.value) : applyFilter(o);
-    p.then(function () { showCurrent(o.label); say(T[lang].set(o.label)); })
+    var p = mode === "param" ? param.changeValueAsync(o.value).then(function () { return ""; }) : applyFilter(o);
+    p.then(function (msg) { var lab = mode === "param" ? o.label : summary(); showCurrent(lab); input.value = lab; say((msg ? msg + " " : "") + T[lang].set(lab)); })
      .catch(function () { input.value = current; say(T[lang].missing); });
   }
 
@@ -163,10 +184,12 @@
     fieldName = setting("field", "");
     domainType = setting("domain", "relevant");
     allValue = setting("allValue", "All");
+    multi = setting("multi", "0") === "1";
+    showAll = setting("showAll", "1") !== "0";
     var size = parseInt(setting("fontSize", "16"), 10);
     if (size >= 12 && size <= 40) input.style.fontSize = size + "px";
     lbl.textContent = setting("label", lang === "fr" ? "Industrie" : "Industry");
-    hint.textContent = T[lang].hint;
+    hint.textContent = T[lang].hint + (multi ? " " + T[lang].hintMulti : "");
     var dash = tableau.extensions.dashboardContent.dashboard;
     if (mode === "param") {
       return dash.findParameterAsync(fieldName).then(function (p) {
