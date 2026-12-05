@@ -26,7 +26,7 @@
     background: #fff;
     color: #000000;
     font-family: "Open Sans", Arial, sans-serif;
-    font-size: 16px;
+    font-size: 21.333px;
     font-weight: 400;
     line-height: 1.5;
     text-align: left;
@@ -122,8 +122,8 @@
     lang = setting("lang", "en") === "fr" ? "fr" : "en";
     document.documentElement.lang = lang;
     if (setting("border", "0") === "1") document.body.classList.add("bordered");
-    var size = parseInt(setting("fontSize", "16"), 10);
-    if (size >= 12 && size <= 40) input.style.fontSize = size + "px";
+    var pt = parseFloat(setting("fontSize", "16"));   // Tableau points: 16 pt = 21.33px
+    if (pt >= 9 && pt <= 30) input.style.fontSize = (pt * 4 / 3).toFixed(2) + "px";
     var label = setting("label", lang === "fr" ? "Année" : "Year");
     lbl.textContent = label;
     var name = setting("param", "");

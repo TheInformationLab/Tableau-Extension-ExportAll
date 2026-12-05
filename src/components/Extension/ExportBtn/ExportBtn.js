@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import '@fontsource/open-sans/400.css';
 import '@fontsource/open-sans/600.css';
 import './ExportBtn.css';
@@ -8,7 +8,10 @@ import './ExportBtn.css';
  * Immigration, Training and Skills Development dashboards.
  *
  * Styling follows the Ontario Design System primary button, with the
- * ministry's requested colour (#0066CC), 16px Open Sans text.
+ * ministry's requested colour (#0066CC), Open Sans 16 pt (21.33px) text.
+ * When a zone is too narrow for the full label (some phone layouts), the
+ * button shows a short label ("Download" / "Télécharger") at the same size;
+ * the accessible name always keeps the full label.
  *
  * Accessibility (AODA / WCAG 2.0 AA, plus 2.1/2.2 target size and focus):
  *  - native <button>: keyboard operable (Enter / Space), correct role
@@ -36,6 +39,22 @@ function ExportBtn(props) {
     ? `${label}${fr ? ' : ' : ': '}${filename}, ${fileType}`
     : `${label}, ${fileType}`;
 
+  const btnRef = useRef(null);
+  const [short, setShort] = useState(false);
+  const shortLabel = fr ? 'Télécharger' : 'Download';
+  useLayoutEffect(() => {
+    const fit = () => {
+      const b = btnRef.current;
+      if (!b) return;
+      setShort(false);
+      requestAnimationFrame(() => { if (b.scrollWidth > b.clientWidth + 1) setShort(true); });
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [label]);
+
   const handleClick = (e) => {
     if (unavailable || busy) {
       e.preventDefault(); // ignore clicks until ready / while the file is built
@@ -53,8 +72,9 @@ function ExportBtn(props) {
         aria-label={accessibleName}
         aria-disabled={unavailable ? 'true' : 'false'}
         onClick={handleClick}
+        ref={btnRef}
       >
-        {label}
+        {short ? shortLabel : label}
       </button>
       <span className="on-export__status" role="status" aria-live="polite" lang={fr ? 'fr' : 'en'}>
         {props.statusMessage || ''}
