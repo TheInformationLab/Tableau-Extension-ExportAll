@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filter select</title>
+<style>
+  @font-face {
+    font-family: "Open Sans"; font-style: normal; font-weight: 400; font-display: swap;
+    src: url("../yearinput/open-sans-latin-400-normal.woff2") format("woff2");
+  }
+  html, body { margin: 0; padding: 0; height: 100%; background: #fff; overflow: hidden; }
+  .field { position: relative; box-sizing: border-box; height: 100%; width: 100%; }
+  input {
+    box-sizing: border-box; display: block; width: 100%; height: 100%; margin: 0;
+    padding: 0 40px 0 10px; border: 0; border-radius: 0; background: #fff;
+    color: #000000; font-family: "Open Sans", Arial, sans-serif; font-size: 16px;
+    font-weight: 400; line-height: 1.5; text-overflow: ellipsis;
+  }
+  input::placeholder { color: #000000; opacity: 1; }
+  input::-webkit-calendar-picker-indicator { opacity: 0; }   /* own chevron below */
+  input:focus { outline: none; box-shadow: inset 0 0 0 3px #009adb; }
+  input:focus::placeholder { color: #4d4d4d; }
+  input[aria-invalid="true"] { box-shadow: inset 0 0 0 3px #cd0000; }
+  input[disabled] { color: #4d4d4d; background: #f2f2f2; }
+  button.chev {
+    position: absolute; top: 0; right: 0; width: 40px; height: 100%; margin: 0; padding: 0;
+    border: 0; background: transparent; cursor: pointer; color: #000;
+    display: flex; align-items: center; justify-content: center;
+  }
+  button.chev:focus-visible { outline: 3px solid #009adb; outline-offset: -3px; }
+  button.chev svg { width: 16px; height: 16px; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  @media (forced-colors: active) {
+    input { border: 1px solid CanvasText; }
+    input:focus { outline: 3px solid Highlight; box-shadow: none; }
+    button.chev svg path { stroke: ButtonText; }
+  }
+</style>
+</head>
+<body>
+  <div class="field">
+    <label id="lbl" class="sr-only" for="pick">Filtre</label>
+    <input id="pick" type="text" list="opts" autocomplete="off" spellcheck="false"
+           aria-describedby="hint" disabled>
+    <datalist id="opts"></datalist>
+    <button class="chev" type="button" tabindex="-1" aria-hidden="true">
+      <svg viewBox="0 0 16 16" focusable="false"><path d="M3 6l5 5 5-5" fill="none" stroke="#000" stroke-width="2"/></svg>
+    </button>
+    <span id="hint" class="sr-only"></span>
+    <span id="status" class="sr-only" role="status" aria-live="polite"></span>
+  </div>
+<script src="../yearinput/tableau.extensions.1.4.0.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  var input = document.getElementById("pick"), list = document.getElementById("opts");
+  var lbl = document.getElementById("lbl"), hint = document.getElementById("hint"), status = document.getElementById("status");
+  var lang = "fr", mode = "filter", fieldName = "", domainType = "relevant", allValue = "All";
+  var sheet = null, param = null;
+  var options = [];      // [{label, value}] ; value null = all
+  var current = null;    // current label
+  var T = {
+    fr: { all: "Tous", hint: "Tapez pour chercher ou appuyez sur la flèche vers le bas pour voir la liste, puis Entrée.",
+          none: "Aucun choix ne correspond. Valeur précédente rétablie.", set: function (v) { return "Filtre réglé à " + v + "."; },
+          missing: "Filtre non disponible." },
+    en: { all: "All", hint: "Type to search or press Down Arrow to see the list, then Enter.",
+          none: "No option matches. Previous value restored.", set: function (v) { return "Filter set to " + v + "."; },
+          missing: "Filter not available." }
+  };
+  function setting(k, d) {
+    var v = tableau.extensions.settings.get(k);
+    if (v === undefined || v === null || v === "") return d;
+    try { var p = JSON.parse(v); if (typeof p === "string") return p; } catch (e) {}
+    return v;
+  }
+  function say(m) { status.textContent = ""; setTimeout(function () { status.textContent = m; }, 50); }
+  function norm(s) { return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim(); }
+  function render() {
+    list.textContent = "";
+    options.forEach(function (o) { var el = document.createElement("option"); el.value = o.label; list.appendChild(el); });
+  }
+  function showCurrent(label) {
+    current = label;
+    input.placeholder = label;
+    if (document.activeElement !== input) input.value = label;
+  }
+
+  // ---- filter mode
+  function loadFilter() {
+    return sheet.getFiltersAsync().then(function (fs) {
+      var f = fs.filter(function (x) { return x.fieldName === fieldName; })[0];
+      if (!f) throw new Error("no filter");
+      var dt = domainType === "all" ? tableau.FilterDomainType.Database : tableau.FilterDomainType.Relevant;
+      return f.getDomainAsync(dt).then(function (dom) {
+        options = [{ label: T[lang].all, value: null }].concat(dom.values.map(function (v) {
+          return { label: v.formattedValue, value: v.value };
+        }).filter(function (o) { return o.label !== "" && o.label !== "Null"; }));
+        render();
+        var cur = (f.isAllSelected || !f.appliedValues || f.appliedValues.length !== 1) ? T[lang].all : f.appliedValues[0].formattedValue;
+        showCurrent(cur);
+      });
+    });
+  }
+  function applyFilter(o) {
+    var p = o.value === null ? sheet.clearFilterAsync(fieldName)
+                             : sheet.applyFilterAsync(fieldName, [o.value], tableau.FilterUpdateType.Replace);
+    return p;
+  }
+  // ---- parameter mode
+  function loadParam() {
+    var av = param.allowableValues.allowableValues || [];
+    options = av.map(function (v) {
+      var isAll = String(v.value) === allValue;
+      return { label: isAll ? T[lang].all : v.formattedValue, value: v.value };
+    });
+    render();
+    var cv = param.currentValue;
+    showCurrent(String(cv.value) === allValue ? T[lang].all : cv.formattedValue);
+    return Promise.resolve();
+  }
+
+  function commit() {
+    var typed = input.value.trim();
+    if (typed === "" ) { input.value = current; return; }
+    if (typed === current) { input.removeAttribute("aria-invalid"); return; }
+    var o = options.filter(function (x) { return norm(x.label) === norm(typed); })[0];
+    if (!o) {
+      var starts = options.filter(function (x) { return norm(x.label).indexOf(norm(typed)) === 0; });
+      if (starts.length === 1) o = starts[0];
+    }
+    if (!o) {
+      input.setAttribute("aria-invalid", "true"); say(T[lang].none); input.value = current;
+      setTimeout(function () { input.removeAttribute("aria-invalid"); }, 1500);
+      return;
+    }
+    input.removeAttribute("aria-invalid");
+    input.value = o.label;
+    var p = mode === "param" ? param.changeValueAsync(o.value) : applyFilter(o);
+    p.then(function () { showCurrent(o.label); say(T[lang].set(o.label)); })
+     .catch(function () { input.value = current; say(T[lang].missing); });
+  }
+
+  input.addEventListener("focus", function () { input.value = ""; });          // empty field = full list
+  input.addEventListener("blur", function () { if (!input.value.trim()) input.value = current; });
+  input.addEventListener("change", commit);
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); commit(); }
+    else if (e.key === "Escape") { input.value = current; input.blur(); }
+  });
+  document.querySelector("button.chev").addEventListener("mousedown", function (e) {
+    e.preventDefault(); input.focus(); input.value = "";
+    try { input.showPicker(); } catch (err) {}
+  });
+
+  tableau.extensions.initializeAsync().then(function () {
+    lang = setting("lang", "fr") === "en" ? "en" : "fr";
+    document.documentElement.lang = lang;
+    mode = setting("mode", "filter");
+    fieldName = setting("field", "");
+    domainType = setting("domain", "relevant");
+    allValue = setting("allValue", "All");
+    var size = parseInt(setting("fontSize", "16"), 10);
+    if (size >= 12 && size <= 40) input.style.fontSize = size + "px";
+    lbl.textContent = setting("label", lang === "fr" ? "Industrie" : "Industry");
+    hint.textContent = T[lang].hint;
+    var dash = tableau.extensions.dashboardContent.dashboard;
+    if (mode === "param") {
+      return dash.findParameterAsync(fieldName).then(function (p) {
+        if (!p) throw new Error("no param");
+        param = p;
+        p.addEventListener(tableau.TableauEventType.ParameterChanged, function (ev) {
+          ev.getParameterAsync().then(function (np) { param = np; loadParam(); });
+        });
+        return loadParam();
+      });
+    }
+    // find a worksheet on this dashboard that carries the filter (shared filters update every sheet)
+    var pref = setting("sheet", "");
+    var sheets = dash.worksheets.slice().sort(function (a, b) { return (b.name === pref) - (a.name === pref); });
+    var i = 0;
+    function next() {
+      if (i >= sheets.length) throw new Error("no sheet");
+      var ws = sheets[i++];
+      return ws.getFiltersAsync().then(function (fs) {
+        if (fs.some(function (x) { return x.fieldName === fieldName; })) { sheet = ws; return; }
+        return next();
+      });
+    }
+    return next().then(function () {
+      dash.worksheets.forEach(function (ws) {
+        ws.addEventListener(tableau.TableauEventType.FilterChanged, function () { loadFilter().catch(function () {}); });
+      });
+      return loadFilter();
+    });
+  }).then(function () { input.disabled = false; })
+    .catch(function () { say(T[lang].missing); input.placeholder = T[lang].missing; });
+})();
+</script>
+</body>
+</html>
