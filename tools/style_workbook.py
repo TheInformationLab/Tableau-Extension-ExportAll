@@ -23,7 +23,7 @@ def in_device_layout(z):
 
 
 def rect(z):
-    return [int(z.get(k)) for k in ("x", "y", "w", "h")]
+    return [int(float(z.get(k))) for k in ("x", "y", "w", "h")]
 
 
 def grow_export_zones(dash):

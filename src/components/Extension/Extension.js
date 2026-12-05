@@ -10,6 +10,23 @@ function Extension (props) {
 
   const [busy, setBusy] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
+  const [lang, setLang] = useState('en');
+
+  // French if Tableau runs in French or the saved label is French
+  function detectLang(label) {
+    let l = 'en';
+    try {
+      const env = (tableau.extensions.environment.language || '').toLowerCase();
+      if (env.startsWith('fr')) l = 'fr';
+    } catch (e) { /* not initialised yet */ }
+    if (/t[ée]l[ée]charger|donn[ée]es/i.test(label || '')) l = 'fr';
+    document.documentElement.lang = l;
+    return l;
+  }
+  const msg = (key) => ({
+    en: { started: 'Your Excel file has started downloading.', failed: 'The download could not be completed. Please try again.' },
+    fr: { started: 'Le téléchargement de votre fichier Excel a commencé.', failed: 'Le téléchargement n’a pas pu être effectué. Veuillez réessayer.' },
+  })[lang][key];
 
   useEffect(() => {
     console.log('[Extension.js] Props Changed', props);
@@ -56,6 +73,7 @@ function Extension (props) {
         labelSettings = labelSettings.replace(/"/g,'');
         console.log('[Extension.js] initializeAsync Existing Label Settings Found', labelSettings);
         props.updateLabel(labelSettings);
+        setLang(detectLang(labelSettings));
       }
 
       let styleSettings = tableau.extensions.settings.get('buttonStyle');
@@ -96,6 +114,7 @@ function Extension (props) {
       labelSettings = labelSettings.replace(/"/g,'');
       console.log('[Extension.js] refreshSettings Existing Label Settings Found', labelSettings);
       props.updateLabel(labelSettings);
+      setLang(detectLang(labelSettings));
     }
 
     let styleSettings = tableau.extensions.settings.get('buttonStyle');
@@ -137,10 +156,10 @@ function Extension (props) {
     setBusy(true);
     setStatusMessage('');
     return exportToExcel(meta, env, props.filename)
-      .then(() => setStatusMessage('Your Excel file has started downloading.'))
+      .then(() => setStatusMessage(msg('started')))
       .catch((err) => {
         console.error('[Extension.js] Export failed', err);
-        setStatusMessage('The download could not be completed. Please try again.');
+        setStatusMessage(msg('failed'));
       })
       .finally(() => setBusy(false));
   }
@@ -174,7 +193,7 @@ function Extension (props) {
   }
 
   return (
-    <ExportBtn label={props.label} filename={props.filename} disabled={props.disabled} busy={busy} statusMessage={statusMessage} export={clickExportHandler}></ExportBtn>
+    <ExportBtn label={props.label} filename={props.filename} disabled={props.disabled} busy={busy} lang={lang} statusMessage={statusMessage} export={clickExportHandler}></ExportBtn>
   );
 }
 

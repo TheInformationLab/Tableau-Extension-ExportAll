@@ -30,9 +30,11 @@ function ExportBtn(props) {
   const busy = props.busy === true;
   const unavailable = props.disabled === true;
 
+  const fr = props.lang === 'fr';
+  const fileType = fr ? 'fichier Excel' : 'Excel file';
   const accessibleName = filename
-    ? `${label}: ${filename}, Excel file`
-    : `${label}, Excel file`;
+    ? `${label}${fr ? ' : ' : ': '}${filename}, ${fileType}`
+    : `${label}, ${fileType}`;
 
   const handleClick = (e) => {
     if (unavailable || busy) {
@@ -47,13 +49,14 @@ function ExportBtn(props) {
       <button
         type="button"
         className="on-export__button"
+        lang={fr ? 'fr' : 'en'}
         aria-label={accessibleName}
         aria-disabled={unavailable ? 'true' : 'false'}
         onClick={handleClick}
       >
         {label}
       </button>
-      <span className="on-export__status" role="status" aria-live="polite">
+      <span className="on-export__status" role="status" aria-live="polite" lang={fr ? 'fr' : 'en'}>
         {props.statusMessage || ''}
       </span>
     </div>
