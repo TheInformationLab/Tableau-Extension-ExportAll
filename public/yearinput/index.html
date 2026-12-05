@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Year input</title>
+<style>
+  @font-face {
+    font-family: "Open Sans";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("open-sans-latin-400-normal.woff2") format("woff2");
+  }
+  html, body { margin: 0; padding: 0; height: 100%; background: #fff; overflow: hidden; }
+  .field { box-sizing: border-box; height: 100%; width: 100%; }
+  input {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 0;
+    background: #fff;
+    color: #000000;
+    font-family: "Open Sans", Arial, sans-serif;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.5;
+    text-align: left;
+    -moz-appearance: textfield;
+  }
+  body.bordered input { border: 2px solid #000000; border-radius: 4px; }
+  input:focus { outline: none; box-shadow: inset 0 0 0 3px #009adb; }
+  input[aria-invalid="true"] { box-shadow: inset 0 0 0 3px #cd0000; }
+  input[disabled] { color: #4d4d4d; background: #f2f2f2; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  @media (forced-colors: active) {
+    input { border: 1px solid CanvasText; }
+    input:focus { outline: 3px solid Highlight; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="field">
+    <label id="lbl" class="sr-only" for="year">Year</label>
+    <input id="year" type="text" inputmode="numeric" autocomplete="off" maxlength="4"
+           aria-describedby="hint" disabled>
+    <span id="hint" class="sr-only"></span>
+    <span id="status" class="sr-only" role="status" aria-live="polite"></span>
+  </div>
+<script src="tableau.extensions.1.4.0.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  var input = document.getElementById("year");
+  var lbl = document.getElementById("lbl");
+  var hint = document.getElementById("hint");
+  var status = document.getElementById("status");
+  var param = null, current = "", min = null, max = null, lang = "en";
+
+  var T = {
+    en: {
+      hint: function (a, b) { return "Type a year from " + a + " to " + b + ", then press Enter."; },
+      bad: function (a, b) { return "Enter a year from " + a + " to " + b + "."; },
+      set: function (v) { return "Year set to " + v + "."; },
+      missing: "Year filter is not available."
+    },
+    fr: {
+      hint: function (a, b) { return "Entrez une année de " + a + " à " + b + ", puis appuyez sur Entrée."; },
+      bad: function (a, b) { return "Entrez une année de " + a + " à " + b + "."; },
+      set: function (v) { return "Année réglée à " + v + "."; },
+      missing: "Le filtre d’année n’est pas disponible."
+    }
+  };
+
+  function setting(key, fallback) {
+    var v = tableau.extensions.settings.get(key);
+    if (v === undefined || v === null || v === "") return fallback;
+    try { var p = JSON.parse(v); if (typeof p === "string" || typeof p === "number") return String(p); } catch (e) {}
+    return v;
+  }
+  function say(msg) { status.textContent = ""; setTimeout(function () { status.textContent = msg; }, 50); }
+  function asYear(v) { return String(v == null ? "" : v).replace(/[^0-9]/g, ""); }
+  function show(v) { current = asYear(v); if (document.activeElement !== input) input.value = current; }
+
+  function commit() {
+    var raw = input.value.trim();
+    if (raw === current) { input.removeAttribute("aria-invalid"); return; }
+    var n = Number(raw);
+    var ok = /^[0-9]{4}$/.test(raw) && (min === null || n >= min) && (max === null || n <= max);
+    if (!ok) {
+      input.setAttribute("aria-invalid", "true");
+      say(T[lang].bad(min, max));
+      input.value = current;
+      setTimeout(function () { input.removeAttribute("aria-invalid"); }, 1500);
+      return;
+    }
+    input.removeAttribute("aria-invalid");
+    param.changeValueAsync(n).then(function (p) {
+      show(p && p.currentValue ? p.currentValue.value : n);
+      say(T[lang].set(current));
+    }).catch(function () {
+      input.value = current;
+      say(T[lang].bad(min, max));
+    });
+  }
+
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); commit(); }
+    else if (e.key === "Escape") { input.value = current; input.removeAttribute("aria-invalid"); }
+  });
+  input.addEventListener("change", commit);
+  input.addEventListener("blur", function () { if (!input.value.trim()) input.value = current; });
+
+  tableau.extensions.initializeAsync().then(function () {
+    lang = setting("lang", "en") === "fr" ? "fr" : "en";
+    document.documentElement.lang = lang;
+    if (setting("border", "0") === "1") document.body.classList.add("bordered");
+    var size = parseInt(setting("fontSize", "16"), 10);
+    if (size >= 12 && size <= 40) input.style.fontSize = size + "px";
+    var label = setting("label", lang === "fr" ? "Année" : "Year");
+    lbl.textContent = label;
+    var name = setting("param", "");
+    return tableau.extensions.dashboardContent.dashboard.findParameterAsync(name).then(function (p) {
+      if (!p) { say(T[lang].missing); return; }
+      param = p;
+      var av = p.allowableValues;
+      if (av && av.minValue) min = Number(av.minValue.value);
+      if (av && av.maxValue) max = Number(av.maxValue.value);
+      if (min !== null && max !== null) hint.textContent = T[lang].hint(min, max);
+      show(p.currentValue.value);
+      input.disabled = false;
+      p.addEventListener(tableau.TableauEventType.ParameterChanged, function (ev) {
+        ev.getParameterAsync().then(function (np) { show(np.currentValue.value); });
+      });
+    });
+  }).catch(function () { say(T[lang].missing); });
+})();
+</script>
+</body>
+</html>
