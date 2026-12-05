@@ -40,6 +40,8 @@ if refs is None:
 tmpl=None
 for r in refs.findall('referenced-extension'):
     if r.find('.//dashboard-extension') is not None: tmpl=r
+if any(d.get('id')==EXT_ID for d in refs.iter('dashboard-extension')):
+    t.write(dst,xml_declaration=True,encoding='utf-8'); print('replaced',n); sys.exit()
 new=copy.deepcopy(tmpl); de=new.find('.//dashboard-extension')
 de.set('id',EXT_ID); de.set('extension-version',VER)
 de.find('description').text='Accessible dropdown with type-ahead that sets a Tableau filter or parameter (French "Tous").'
