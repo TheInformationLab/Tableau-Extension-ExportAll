@@ -80,6 +80,7 @@
       actions = $("actions"), done = $("done"), status = $("status");
   var lang = "fr", mode = "filter", fieldName = "", domainType = "relevant", allValue = "All", label = "";
   var multi = false, showAll = true, sheet = null, param = null;
+  var parentField = "", parentParam = "", depMap = null, parentValue = null; // dependent (child) filter
   var options = [], selected = null, isOpen = false, active = -1, rows = [], rect0 = null, myId = null;
   var T = {
     fr: { all: "Tous", many: "Valeurs multiples", search: "Tapez pour chercher", ok: "Terminé",
@@ -124,9 +125,10 @@
     });
   }
   function loadParam() {
+    var allowed = (depMap && parentValue !== null && depMap[parentValue]) ? depMap[parentValue] : null;
     options = (param.allowableValues.allowableValues || []).map(function (v) {
       return { label: String(v.value) === allValue ? L().all : v.formattedValue, value: String(v.value) === allValue ? null : v.value };
-    });
+    }).filter(function (o) { return o.value === null || !allowed || allowed.indexOf(String(o.value)) >= 0; });
     selected = String(param.currentValue.value) === allValue ? null : [param.currentValue.value];
     paint(); if (isOpen) render();
   }
@@ -234,6 +236,8 @@
     mode = setting("mode", "filter"); fieldName = setting("field", ""); domainType = setting("domain", "relevant");
     allValue = setting("allValue", "All"); multi = setting("multi", "0") === "1"; showAll = setting("showAll", "1") !== "0";
     label = setting("label", lang === "fr" ? "Filtre" : "Filter");
+    parentField = setting("parentField", ""); parentParam = setting("parentParam", "");
+    try { var mp = setting("parentMap", ""); depMap = mp ? JSON.parse(mp) : null; } catch (e) { depMap = null; }
     myId = tableau.extensions.dashboardObjectId;
     if (myId == null) myId = parseInt(setting("zoneId", ""), 10);
     q.placeholder = L().search; $("qlbl").textContent = L().search + " – " + label;
@@ -249,7 +253,22 @@
         p.addEventListener(tableau.TableauEventType.ParameterChanged, function (ev) {
           ev.getParameterAsync().then(function (np) { param = np; loadParam(); });
         });
-        loadParam();
+        if (!parentParam) { loadParam(); return; }
+        return d.findParameterAsync(parentParam).then(function (pp) {
+          function setParent(v) { parentValue = String(v) === allValue ? null : String(v); }
+          if (pp) {
+            setParent(pp.currentValue.value);
+            pp.addEventListener(tableau.TableauEventType.ParameterChanged, function (ev) {
+              ev.getParameterAsync().then(function (np) {
+                setParent(np.currentValue.value);
+                // parent changed: reset the child to All, then show only the sub-items of the new parent
+                var resetP = String(param.currentValue.value) === allValue ? Promise.resolve() : param.changeValueAsync(allValue);
+                resetP.then(function () { return d.findParameterAsync(fieldName); }).then(function (cp) { if (cp) param = cp; loadParam(); });
+              });
+            });
+          }
+          loadParam();
+        });
       });
     }
     var pref = setting("sheet", "");
@@ -263,8 +282,17 @@
       });
     }
     return next().then(function () {
+      var resetting = false;
       d.worksheets.forEach(function (ws) {
-        ws.addEventListener(tableau.TableauEventType.FilterChanged, function () { loadFilter().catch(function () {}); });
+        ws.addEventListener(tableau.TableauEventType.FilterChanged, function (ev) {
+          if (parentField && ev.fieldName === parentField && selected !== null && !resetting) {
+            // parent (Industry) changed: clear this child (Sub-industry) so it never keeps a value outside the new parent
+            resetting = true; selected = null; paint();
+            sheet.clearFilterAsync(fieldName).catch(function () {}).then(function () { resetting = false; return loadFilter(); }).catch(function () {});
+            return;
+          }
+          loadFilter().catch(function () {});
+        });
       });
       return loadFilter();
     });

@@ -1,0 +1,65 @@
+{
+ "Ressources naturelles et extraction": [
+  "Agriculture, foresterie, pêche et chasse",
+  "Extraction minière, exploitation en carrière, et extraction de pétrole et de gaz"
+ ],
+ "Services publics": [
+  "Distribution de gaz naturel",
+  "Production, transport et distribution d’électricité",
+  "Réseaux d’aqueduc et d’égout et autres"
+ ],
+ "Construction": [
+  "Construction de bâtiments",
+  "Entrepreneurs spécialisés",
+  "Travaux de génie civil"
+ ],
+ "Fabrication": [
+  "Autres activités de fabrication",
+  "Fabrication de matériel de transport",
+  "Fabrication de produits métalliques",
+  "Fabrication d’aliments"
+ ],
+ "Commerce de gros et de détail": [
+  "Commerce de détail",
+  "Commerce de gros"
+ ],
+ "Transport et entreposage": [
+  "Principaux modes de transport",
+  "Services postaux et de messagerie",
+  "Soutien au transport et entreposage",
+  "Transport en commun et services de transport de voyageurs"
+ ],
+ "Information, culture et loisirs": [
+  "Arts, spectacles et loisirs",
+  "Industrie de l’information et industrie culturelle"
+ ],
+ "Services opérationnels et administratifs": [
+  "Autres services (sauf les administrations publiques)",
+  "Finance et assurances",
+  "Gestion de sociétés et d’entreprises",
+  "Services administratifs, services de soutien, services de gestion des déchets et services d’assainissement",
+  "Services immobiliers et services de location et de location à bail",
+  "Services professionnels, scientifiques et techniques"
+ ],
+ "Services d’enseignement et services connexes": [
+  "Autres services d’enseignement",
+  "Collèges communautaires et cégeps",
+  "Universités",
+  "Écoles primaires et secondaires"
+ ],
+ "Santé et services sociaux": [
+  "Assistance sociale",
+  "Hôpitaux",
+  "Services de soins de santé ambulatoires",
+  "Établissements de soins infirmiers et de soins pour bénéficiaires internes"
+ ],
+ "Services d’hébergement et de restauration": [
+  "Services de restauration et débits de boissons",
+  "Services d’hébergement"
+ ],
+ "Administrations publiques": [
+  "Administration publique fédérale",
+  "Administrations publiques locales, municipales et régionales",
+  "Administrations publiques provinciales, autochtones, internationales et autres administrations publiques"
+ ]
+}
