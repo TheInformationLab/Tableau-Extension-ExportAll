@@ -1,11 +1,62 @@
 import React from 'react';
-import { Button } from '@tableau/tableau-ui';
+import '@fontsource/open-sans/400.css';
+import '@fontsource/open-sans/600.css';
+import './ExportBtn.css';
 
+/*
+ * Accessible "Download data" button for the Ontario Ministry of Labour,
+ * Immigration, Training and Skills Development dashboards.
+ *
+ * Styling follows the Ontario Design System primary button, with the
+ * ministry's requested colour (#0066CC), 16px Open Sans text.
+ *
+ * Accessibility (AODA / WCAG 2.0 AA, plus 2.1/2.2 target size and focus):
+ *  - native <button>: keyboard operable (Enter / Space), correct role
+ *  - white on #0066CC = 5.57:1 contrast (AA needs 4.5:1)
+ *  - hover #004C99 (8.6:1) and active #003D7A (10.7:1) keep contrast
+ *  - 48px minimum height target (WCAG 2.5.5 / 2.5.8)
+ *  - visible 4px focus ring (#009ADB, as in the Ontario Design System) on :focus-visible
+ *  - accessible name starts with the visible label (WCAG 2.5.3 Label in Name)
+ *    and adds the file name and type, so each button on a dashboard is unique
+ *  - aria-disabled instead of the disabled attribute, so the button stays
+ *    reachable by keyboard and readable by screen readers while it loads
+ *  - label never changes; a hidden polite live region tells screen-reader
+ *    users when the Excel file has started downloading
+ *  - forced-colors (Windows High Contrast) keeps a visible border
+ */
 function ExportBtn(props) {
+  const label = (props.label || 'Download data').replace(/\s+/g, ' ').trim();
+  const filename = (props.filename || '').replace(/\s+/g, ' ').trim();
+  const busy = props.busy === true;
+  const unavailable = props.disabled === true;
+
+  const accessibleName = filename
+    ? `${label}: ${filename}, Excel file`
+    : `${label}, Excel file`;
+
+  const handleClick = (e) => {
+    if (unavailable || busy) {
+      e.preventDefault(); // ignore clicks until ready / while the file is built
+      return;
+    }
+    props.export();
+  };
+
   return (
-      <div>
-         <Button kind={props.style} disabled={props.disabled} onClick={props.export}>{props.label}</Button>
-      </div>
+    <div className="on-export">
+      <button
+        type="button"
+        className="on-export__button"
+        aria-label={accessibleName}
+        aria-disabled={unavailable ? 'true' : 'false'}
+        onClick={handleClick}
+      >
+        {label}
+      </button>
+      <span className="on-export__status" role="status" aria-live="polite">
+        {props.statusMessage || ''}
+      </span>
+    </div>
   );
 }
 

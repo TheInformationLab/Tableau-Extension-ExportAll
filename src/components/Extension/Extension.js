@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import ExportBtn from './ExportBtn/ExportBtn';
 import { initializeMeta, revalidateMeta, saveSettings, setSettings, exportToExcel } from '../func/func';
 import compareVersions from 'compare-versions';
@@ -7,6 +7,9 @@ import compareVersions from 'compare-versions';
 /* global tableau */
 
 function Extension (props) {
+
+  const [busy, setBusy] = useState(false);
+  const [statusMessage, setStatusMessage] = useState('');
 
   useEffect(() => {
     console.log('[Extension.js] Props Changed', props);
@@ -112,7 +115,7 @@ function Extension (props) {
 
   function configure () {
     console.log('[Extension.js] Opening configure popup');
-    const popupUrl = `${window.location.origin}/configure`;
+    const popupUrl = `${window.location.origin}${process.env.PUBLIC_URL}/configure`;
     tableau.extensions.ui.displayDialogAsync(popupUrl, null, { height: 500, width: 500 }).then((closePayload) => {
       refreshSettings();
       console.log('[Extension.js] Config window closed', props)
@@ -128,15 +131,27 @@ function Extension (props) {
     });
   }
 
-  function clickExportHandler() {
+  function runExport(env) {
     let sheetSettings = tableau.extensions.settings.get('selectedSheets');
     const meta = JSON.parse(sheetSettings);
+    setBusy(true);
+    setStatusMessage('');
+    return exportToExcel(meta, env, props.filename)
+      .then(() => setStatusMessage('Your Excel file has started downloading.'))
+      .catch((err) => {
+        console.error('[Extension.js] Export failed', err);
+        setStatusMessage('The download could not be completed. Please try again.');
+      })
+      .finally(() => setBusy(false));
+  }
+
+  function clickExportHandler() {
     if (tableau.extensions.environment.context === "server") {
-      exportToExcel(meta, 'server', props.filename);
+      runExport('server');
     } else {
       console.log('[Extension.js] Tableau Version', tableau.extensions.environment.tableauVersion);
       if (compareVersions.compare(tableau.extensions.environment.tableauVersion, '2019.4.0', '>=') ) {
-        exportToExcel(meta, 'desktop', props.filename);
+        runExport('desktop');
       } else {
         desktopExportHandler ();
       }
@@ -144,7 +159,7 @@ function Extension (props) {
   }
 
   function desktopExportHandler () {
-    const popupUrl = `${window.location.origin}/desktopexport`;
+    const popupUrl = `${window.location.origin}${process.env.PUBLIC_URL}/desktopexport`;
     tableau.extensions.ui.displayDialogAsync(popupUrl, '', { height: 350, width: 400 }).then((closePayload) => {
       console.log('[Extension.js] Export window closed')
     }).catch((error) => {
@@ -159,7 +174,7 @@ function Extension (props) {
   }
 
   return (
-    <ExportBtn label={props.label} style={props.style} disabled={props.disabled} export={clickExportHandler}></ExportBtn>
+    <ExportBtn label={props.label} filename={props.filename} disabled={props.disabled} busy={busy} statusMessage={statusMessage} export={clickExportHandler}></ExportBtn>
   );
 }
 
