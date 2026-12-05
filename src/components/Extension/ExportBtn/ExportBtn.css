@@ -5,7 +5,7 @@
   align-items: center;
   justify-content: flex-start;
   height: 100%;
-  padding: 0 4px;
+  padding: 0;
   box-sizing: border-box;
   background: transparent;
 }
@@ -23,7 +23,7 @@
   /* One consistent size on every dashboard: 240 x 40px (fits the French
      label "Télécharger les données"); shrinks only if a zone is smaller. */
   height: min(40px, 100vh);
-  width: min(240px, calc(100vw - 8px));
+  width: min(240px, 100vw);
   padding: 0 16px;
   display: inline-flex;
   align-items: center;
