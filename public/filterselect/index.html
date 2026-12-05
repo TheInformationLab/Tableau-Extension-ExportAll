@@ -3,224 +3,273 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Filter select</title>
+<title>Filter</title>
 <style>
-  @font-face {
-    font-family: "Open Sans"; font-style: normal; font-weight: 400; font-display: swap;
-    src: url("../yearinput/open-sans-latin-400-normal.woff2") format("woff2");
-  }
-  html, body { margin: 0; padding: 0; height: 100%; background: #fff; overflow: hidden; }
-  .field { position: relative; box-sizing: border-box; height: 100%; width: 100%; }
-  input {
-    box-sizing: border-box; display: block; width: 100%; height: 100%; margin: 0;
-    padding: 0 40px 0 10px; border: 0; border-radius: 0; background: #fff;
-    color: #000000; font-family: "Open Sans", Arial, sans-serif; font-size: 16px;
-    font-weight: 400; line-height: 1.5; text-overflow: ellipsis;
-  }
-  input::placeholder { color: #000000; opacity: 1; }
-  input::-webkit-calendar-picker-indicator { opacity: 0; }   /* own chevron below */
-  input:focus { outline: none; box-shadow: inset 0 0 0 3px #009adb; }
-  input:focus::placeholder { color: #4d4d4d; }
-  input[aria-invalid="true"] { box-shadow: inset 0 0 0 3px #cd0000; }
-  input[disabled] { color: #4d4d4d; background: #f2f2f2; }
-  button.chev {
-    position: absolute; top: 0; right: 0; width: 40px; height: 100%; margin: 0; padding: 0;
-    border: 0; background: transparent; cursor: pointer; color: #000;
-    display: flex; align-items: center; justify-content: center;
-  }
-  button.chev:focus-visible { outline: 3px solid #009adb; outline-offset: -3px; }
-  button.chev svg { width: 16px; height: 16px; }
-  .sr-only {
-    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
-  }
+  @font-face { font-family: "Open Sans"; font-style: normal; font-weight: 400; font-display: swap;
+    src: url("../yearinput/open-sans-latin-400-normal.woff2") format("woff2"); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; background: #fff; overflow: hidden;
+    font-family: "Open Sans", Arial, sans-serif; font-size: 16px; color: #000; }
+  .ctl { display: flex; flex-direction: column; height: 100%; }
+  .ctl.up { flex-direction: column-reverse; }
+  button.box { flex: 1 0 auto; position: relative; display: flex; align-items: center; width: 100%;
+    margin: 0; padding: 0 44px 0 10px; border: 0; background: #fff; color: #000; cursor: pointer;
+    font: inherit; font-size: 16px; text-align: left; white-space: nowrap; overflow: hidden; }
+  .ctl.open button.box { flex: 0 0 auto; }
+  button.box .txt { overflow: hidden; text-overflow: ellipsis; }
+  button.box svg { position: absolute; right: 14px; top: 50%; width: 16px; height: 16px; margin-top: -8px; transition: transform .15s; }
+  button.box[aria-expanded="true"] svg { transform: rotate(180deg); }
+  button.box:focus-visible { outline: none; box-shadow: inset 0 0 0 3px #009adb; }
+  button.box[disabled] { color: #4d4d4d; background: #f2f2f2; cursor: default; }
+  .panel { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; padding: 8px;
+    border: 2px solid #000; background: #fff; }
+  .panel[hidden] { display: none; }
+  input.q { flex: 0 0 auto; width: 100%; height: 48px; padding: 0 12px; border: 2px solid #000; border-radius: 4px;
+    font: inherit; font-size: 16px; color: #000; background: #fff; }
+  input.q::placeholder { color: #4d4d4d; opacity: 1; }
+  input.q:focus { outline: 3px solid #009adb; outline-offset: 1px; }
+  .list { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin-top: 8px; outline: none; }
+  .opt { display: flex; align-items: center; gap: 10px; padding: 8px 10px; cursor: pointer; line-height: 1.35; }
+  .opt:hover { background: #f2f2f2; }
+  .opt.active { background: #e8f0fa; box-shadow: inset 3px 0 0 #0066cc; }
+  .opt.all { font-weight: 700; border-bottom: 1px solid #ccc; }
+  .opt .ck { flex: 0 0 auto; width: 20px; height: 20px; border: 2px solid #000; border-radius: 3px;
+    display: flex; align-items: center; justify-content: center; }
+  .opt[aria-selected="true"] .ck { background: #0066cc; border-color: #0066cc; }
+  .opt[aria-selected="true"] .ck::after { content: ""; width: 6px; height: 11px; border: solid #fff;
+    border-width: 0 3px 3px 0; transform: rotate(45deg); margin-top: -3px; }
+  .opt.single[aria-selected="true"] { font-weight: 700; }
+  .note { color: #4d4d4d; font-size: 14px; padding: 6px 10px; }
+  .actions { flex: 0 0 auto; display: flex; justify-content: flex-end; padding-top: 8px; }
+  .actions[hidden] { display: none; }
+  .done { height: 40px; min-width: 110px; padding: 0 18px; border: 2px solid #0066cc; border-radius: 4px;
+    background: #0066cc; color: #fff; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+  .done:hover { background: #004c99; border-color: #004c99; }
+  .done:focus-visible { outline: 3px solid #009adb; outline-offset: 2px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   @media (forced-colors: active) {
-    input { border: 1px solid CanvasText; }
-    input:focus { outline: 3px solid Highlight; box-shadow: none; }
-    button.chev svg path { stroke: ButtonText; }
+    button.box, .panel, input.q { border: 1px solid CanvasText; }
+    .opt.active { outline: 2px solid Highlight; }
+    .opt[aria-selected="true"] .ck { background: Highlight; }
   }
 </style>
 </head>
 <body>
-  <div class="field">
-    <label id="lbl" class="sr-only" for="pick">Filtre</label>
-    <input id="pick" type="text" list="opts" autocomplete="off" spellcheck="false"
-           aria-describedby="hint" disabled>
-    <datalist id="opts"></datalist>
-    <button class="chev" type="button" tabindex="-1" aria-hidden="true">
-      <svg viewBox="0 0 16 16" focusable="false"><path d="M3 6l5 5 5-5" fill="none" stroke="#000" stroke-width="2"/></svg>
-    </button>
-    <span id="hint" class="sr-only"></span>
-    <span id="status" class="sr-only" role="status" aria-live="polite"></span>
+<div class="ctl" id="ctl">
+  <button class="box" id="box" type="button" aria-haspopup="listbox" aria-expanded="false" disabled>
+    <span class="txt" id="txt">…</span>
+    <svg viewBox="0 0 16 16" focusable="false" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="#000" stroke-width="2"/></svg>
+  </button>
+  <div class="panel" id="panel" hidden>
+    <label class="sr-only" for="q" id="qlbl">Rechercher</label>
+    <input class="q" id="q" type="text" autocomplete="off" spellcheck="false" role="combobox"
+           aria-controls="list" aria-expanded="true" aria-autocomplete="list">
+    <div class="list" id="list" role="listbox" tabindex="-1"></div>
+    <div class="actions" id="actions" hidden><button class="done" id="done" type="button">OK</button></div>
   </div>
-<script src="../yearinput/tableau.extensions.1.4.0.min.js"></script>
+  <span id="status" class="sr-only" role="status" aria-live="polite"></span>
+</div>
+<script src="tableau.extensions.1.17.0.min.js"></script>
 <script>
 (function () {
   "use strict";
-  var input = document.getElementById("pick"), list = document.getElementById("opts");
-  var lbl = document.getElementById("lbl"), hint = document.getElementById("hint"), status = document.getElementById("status");
-  var lang = "fr", mode = "filter", fieldName = "", domainType = "relevant", allValue = "All";
-  var sheet = null, param = null;
-  var options = [];      // [{label, value}] ; value null = all
-  var current = null;    // current label
-  var multi = false, showAll = true, selected = null; // selected: null = all, else array of values
+  var MAX = 300, PANEL = 380;
+  var $ = function (id) { return document.getElementById(id); };
+  var ctl = $("ctl"), box = $("box"), txt = $("txt"), panel = $("panel"), q = $("q"), list = $("list"),
+      actions = $("actions"), done = $("done"), status = $("status");
+  var lang = "fr", mode = "filter", fieldName = "", domainType = "relevant", allValue = "All", label = "";
+  var multi = false, showAll = true, sheet = null, param = null;
+  var options = [], selected = null, isOpen = false, active = -1, rows = [], rect0 = null, myId = null;
   var T = {
-    fr: { all: "Tous", hint: "Tapez pour chercher ou appuyez sur la flèche vers le bas pour voir la liste, puis Entrée.", hintMulti: "Choix multiples : chaque choix ajoute ou retire une valeur. Choisissez Tous pour tout réinitialiser.",
-          none: "Aucun choix ne correspond. Valeur précédente rétablie.", set: function (v) { return "Filtre réglé à " + v + "."; },
-          missing: "Filtre non disponible.", many: "Valeurs multiples", sel: "✓ sélectionné", added: function (v) { return v + " ajouté."; }, removed: function (v) { return v + " retiré."; } },
-    en: { all: "All", hint: "Type to search or press Down Arrow to see the list, then Enter.", hintMulti: "Multiple choice: each pick adds or removes a value. Choose All to reset.",
-          none: "No option matches. Previous value restored.", set: function (v) { return "Filter set to " + v + "."; },
-          missing: "Filter not available.", many: "Multiple values", sel: "✓ selected", added: function (v) { return v + " added."; }, removed: function (v) { return v + " removed."; } }
+    fr: { all: "Tous", many: "Valeurs multiples", search: "Tapez pour chercher", ok: "Terminé",
+          more: function (n) { return "Les " + n + " premiers résultats sont affichés. Précisez la recherche."; },
+          none: "Aucun résultat.", set: function (v) { return label + " : " + v + "."; }, missing: "Filtre non disponible.",
+          count: function (n) { return n + " choix"; } },
+    en: { all: "All", many: "Multiple values", search: "Type to search", ok: "Done",
+          more: function (n) { return "First " + n + " results shown. Refine your search."; },
+          none: "No results.", set: function (v) { return label + ": " + v + "."; }, missing: "Filter not available.",
+          count: function (n) { return n + " options"; } }
   };
-  function setting(k, d) {
-    var v = tableau.extensions.settings.get(k);
-    if (v === undefined || v === null || v === "") return d;
-    try { var p = JSON.parse(v); if (typeof p === "string") return p; } catch (e) {}
-    return v;
-  }
+  function L() { return T[lang]; }
+  function setting(k, d) { var v = tableau.extensions.settings.get(k); if (v == null || v === "") return d;
+    try { var p = JSON.parse(v); if (typeof p === "string") return p; } catch (e) {} return v; }
   function say(m) { status.textContent = ""; setTimeout(function () { status.textContent = m; }, 50); }
-  function norm(s) { return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim(); }
-  function render() {
-    list.textContent = "";
-    options.forEach(function (o) { var el = document.createElement("option"); el.value = o.label;
-      if (multi && o.value !== null && selected && selected.indexOf(o.value) >= 0) el.label = T[lang].sel;
-      list.appendChild(el); });
-  }
+  function norm(s) { return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
+  function isSel(o) { return o.value === null ? selected === null : (selected !== null && selected.indexOf(o.value) >= 0); }
   function summary() {
-    if (selected === null) return T[lang].all;
+    if (selected === null) return L().all;
     if (selected.length === 1) { var o = options.filter(function (x) { return x.value === selected[0]; })[0]; return o ? o.label : String(selected[0]); }
-    return T[lang].many;
+    return L().many;
   }
-  function showCurrent(label) {
-    current = label;
-    input.placeholder = label;
-    if (document.activeElement !== input) input.value = label;
-  }
+  function paint() { var s = summary(); txt.textContent = s; box.setAttribute("aria-label", label + " : " + s); }
 
-  // ---- filter mode
+  // ---------- data
   function loadFilter() {
     return sheet.getFiltersAsync().then(function (fs) {
       var f = fs.filter(function (x) { return x.fieldName === fieldName; })[0];
       if (!f) throw new Error("no filter");
       var dt = domainType === "all" ? tableau.FilterDomainType.Database : tableau.FilterDomainType.Relevant;
       return f.getDomainAsync(dt).then(function (dom) {
-        var vals = dom.values.map(function (v) {
-          return { label: v.formattedValue, value: v.value };
-        }).filter(function (o) { return o.label !== "" && o.label !== "Null"; });
-        options = (showAll ? [{ label: T[lang].all, value: null }] : []).concat(vals);
+        var vals = dom.values.map(function (v) { return { label: v.formattedValue, value: v.value }; })
+          .filter(function (o) { return o.label !== "" && o.label !== "Null"; });
+        options = (showAll ? [{ label: L().all, value: null }] : []).concat(vals);
         var applied = (f.appliedValues || []).map(function (v) { return v.value; });
         if (f.isAllSelected || applied.length === 0) selected = null;
         else if (f.isExcludeMode) selected = vals.map(function (o) { return o.value; }).filter(function (v) { return applied.indexOf(v) < 0; });
         else selected = applied;
         if (selected && selected.length >= vals.length && vals.length > 1) selected = null;
-        if (selected === null && !showAll && f.appliedValues && f.appliedValues.length) selected = [f.appliedValues[0].value];
-        render();
-        showCurrent(summary());
+        paint(); if (isOpen) render();
       });
     });
   }
-  function applyFilter(o) {
-    var msg;
+  function loadParam() {
+    options = (param.allowableValues.allowableValues || []).map(function (v) {
+      return { label: String(v.value) === allValue ? L().all : v.formattedValue, value: String(v.value) === allValue ? null : v.value };
+    });
+    selected = String(param.currentValue.value) === allValue ? null : [param.currentValue.value];
+    paint(); if (isOpen) render();
+  }
+  function choose(o) {
     if (o.value === null) selected = null;
     else if (multi) {
       var cur = selected ? selected.slice() : [], i = cur.indexOf(o.value);
-      if (i >= 0) { cur.splice(i, 1); msg = T[lang].removed(o.label); } else { cur.push(o.value); msg = T[lang].added(o.label); }
+      if (i >= 0) cur.splice(i, 1); else cur.push(o.value);
       selected = cur.length ? cur : null;
     } else selected = [o.value];
-    var p = selected === null ? sheet.clearFilterAsync(fieldName)
-                              : sheet.applyFilterAsync(fieldName, selected, tableau.FilterUpdateType.Replace);
-    return p.then(function () { render(); return msg; });
+    var p;
+    if (mode === "param") p = param.changeValueAsync(o.value === null ? allValue : o.value);
+    else p = selected === null ? sheet.clearFilterAsync(fieldName)
+                               : sheet.applyFilterAsync(fieldName, selected, tableau.FilterUpdateType.Replace);
+    paint();
+    if (multi && o.value !== null) render(); else close(true);
+    p.then(function () { say(L().set(summary())); }).catch(function () { say(L().missing); });
   }
-  // ---- parameter mode
-  function loadParam() {
-    var av = param.allowableValues.allowableValues || [];
-    options = av.map(function (v) {
-      var isAll = String(v.value) === allValue;
-      return { label: isAll ? T[lang].all : v.formattedValue, value: v.value };
+
+  // ---------- list
+  function render() {
+    var term = norm(q.value.trim());
+    var hits = options.filter(function (o) { return !term || (o.value !== null && norm(o.label).indexOf(term) >= 0); });
+    list.textContent = ""; rows = [];
+    hits.slice(0, MAX).forEach(function (o, i) {
+      var d = document.createElement("div");
+      d.className = "opt" + (o.value === null ? " all" : "") + (multi ? "" : " single");
+      d.id = "o" + i; d.setAttribute("role", "option"); d.setAttribute("aria-selected", isSel(o) ? "true" : "false");
+      if (multi) { var ck = document.createElement("span"); ck.className = "ck"; ck.setAttribute("aria-hidden", "true"); d.appendChild(ck); }
+      d.appendChild(document.createTextNode(o.label));
+      d.addEventListener("mousedown", function (e) { e.preventDefault(); });
+      d.addEventListener("click", function () { choose(o); });
+      list.appendChild(d); rows.push({ el: d, o: o });
     });
-    render();
-    var cv = param.currentValue;
-    showCurrent(String(cv.value) === allValue ? T[lang].all : cv.formattedValue);
-    return Promise.resolve();
+    if (!hits.length) { var n = document.createElement("div"); n.className = "note"; n.textContent = L().none; list.appendChild(n); }
+    else if (hits.length > MAX) { var m = document.createElement("div"); m.className = "note"; m.textContent = L().more(MAX); list.appendChild(m); }
+    setActive(Math.min(Math.max(active, 0), rows.length - 1));
+  }
+  function setActive(i) {
+    if (active >= 0 && rows[active]) rows[active].el.classList.remove("active");
+    active = rows.length ? i : -1;
+    if (active >= 0) { rows[active].el.classList.add("active");
+      if (rows[active].el.scrollIntoView) rows[active].el.scrollIntoView({ block: "nearest" });
+      q.setAttribute("aria-activedescendant", rows[active].el.id); }
+    else q.removeAttribute("aria-activedescendant");
   }
 
-  function commit() {
-    var typed = input.value.trim();
-    if (typed === "" ) { input.value = current; return; }
-    if (typed === current && !(multi && selected && selected.length === 1)) { input.value = current; input.removeAttribute("aria-invalid"); return; }
-    var o = options.filter(function (x) { return norm(x.label) === norm(typed); })[0];
-    if (!o) {
-      var starts = options.filter(function (x) { return norm(x.label).indexOf(norm(typed)) === 0; });
-      if (starts.length === 1) o = starts[0];
+  // ---------- open / close: the extension grows its own floating zone so the list shows in the view
+  function dash() { return tableau.extensions.dashboardContent.dashboard; }
+  function me() { return dash().objects.filter(function (o) { return o.id === myId; })[0]; }
+  function resize(r) {
+    return dash().moveAndResizeDashboardObjectsAsync([{ dashboardObjectID: myId, x: r.x, y: r.y, width: r.width, height: r.height }]);
+  }
+  function open(initial) {
+    if (isOpen || box.disabled) return;
+    isOpen = true; box.setAttribute("aria-expanded", "true");
+    q.value = initial || ""; active = 0;
+    var o = me(), grow = Promise.resolve();
+    ctl.classList.remove("up");
+    box.style.height = window.innerHeight + "px";
+    if (o && o.isFloating) {
+      rect0 = { x: o.position.x, y: o.position.y, width: o.size.width, height: o.size.height };
+      var dh = dash().size.height, below = dh - (rect0.y + rect0.height), above = rect0.y;
+      var up = below < Math.min(PANEL, 240) && above > below;
+      var extra = Math.max(160, Math.min(PANEL, up ? above : below));
+      if (up) ctl.classList.add("up");
+      grow = resize({ x: rect0.x, y: up ? rect0.y - extra : rect0.y, width: rect0.width, height: rect0.height + extra })
+        .catch(function () { rect0 = null; });
     }
-    if (!o) {
-      input.setAttribute("aria-invalid", "true"); say(T[lang].none); input.value = current;
-      setTimeout(function () { input.removeAttribute("aria-invalid"); }, 1500);
-      return;
-    }
-    input.removeAttribute("aria-invalid");
-    input.value = o.label;
-    var p = mode === "param" ? param.changeValueAsync(o.value).then(function () { return ""; }) : applyFilter(o);
-    p.then(function (msg) { var lab = mode === "param" ? o.label : summary(); showCurrent(lab); input.value = lab; say((msg ? msg + " " : "") + T[lang].set(lab)); })
-     .catch(function () { input.value = current; say(T[lang].missing); });
+    grow.then(function () {
+      ctl.classList.add("open");
+      panel.hidden = false; actions.hidden = !multi;
+      render(); q.focus(); if (q.value) q.setSelectionRange(q.value.length, q.value.length);
+      say(L().count(options.length - (showAll ? 1 : 0)));
+    });
+  }
+  function close(focusBox) {
+    if (!isOpen) return;
+    isOpen = false; box.setAttribute("aria-expanded", "false");
+    panel.hidden = true; ctl.classList.remove("open", "up"); box.style.height = "";
+    var r = rect0; rect0 = null;
+    (r ? resize(r).catch(function () {}) : Promise.resolve()).then(function () { if (focusBox) box.focus(); });
   }
 
-  input.addEventListener("focus", function () { input.value = ""; });          // empty field = full list
-  input.addEventListener("blur", function () { if (!input.value.trim()) input.value = current; });
-  input.addEventListener("change", commit);
-  input.addEventListener("keydown", function (e) {
-    if (e.key === "Enter") { e.preventDefault(); commit(); }
-    else if (e.key === "Escape") { input.value = current; input.blur(); }
+  box.addEventListener("click", function () { if (isOpen) close(true); else open(""); });
+  box.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") { e.preventDefault(); if (!isOpen) open(""); }
+    else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); open(e.key); }
   });
-  document.querySelector("button.chev").addEventListener("mousedown", function (e) {
-    e.preventDefault(); input.focus(); input.value = "";
-    try { input.showPicker(); } catch (err) {}
+  q.addEventListener("input", function () { active = 0; render(); });
+  q.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowDown") { e.preventDefault(); setActive(Math.min(active + 1, rows.length - 1)); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setActive(Math.max(active - 1, 0)); }
+    else if (e.key === "Enter") { e.preventDefault(); if (rows[active]) choose(rows[active].o); }
+    else if (e.key === "Escape") { e.preventDefault(); close(true); }
+    else if (e.key === "Tab" && !multi) { close(false); }
   });
+  done.addEventListener("click", function () { close(true); });
+  done.addEventListener("keydown", function (e) { if (e.key === "Escape") close(true); });
+  window.addEventListener("blur", function () { setTimeout(function () { if (isOpen && !document.hasFocus()) close(false); }, 150); });
 
+  // ---------- init
   tableau.extensions.initializeAsync().then(function () {
-    lang = setting("lang", "fr") === "en" ? "en" : "fr";
-    document.documentElement.lang = lang;
-    mode = setting("mode", "filter");
-    fieldName = setting("field", "");
-    domainType = setting("domain", "relevant");
-    allValue = setting("allValue", "All");
-    multi = setting("multi", "0") === "1";
-    showAll = setting("showAll", "1") !== "0";
+    lang = setting("lang", "fr") === "en" ? "en" : "fr"; document.documentElement.lang = lang;
+    mode = setting("mode", "filter"); fieldName = setting("field", ""); domainType = setting("domain", "relevant");
+    allValue = setting("allValue", "All"); multi = setting("multi", "0") === "1"; showAll = setting("showAll", "1") !== "0";
+    label = setting("label", lang === "fr" ? "Filtre" : "Filter");
+    myId = tableau.extensions.dashboardObjectId;
+    if (myId == null) myId = parseInt(setting("zoneId", ""), 10);
+    q.placeholder = L().search; $("qlbl").textContent = L().search + " – " + label;
+    list.setAttribute("aria-label", label); if (multi) list.setAttribute("aria-multiselectable", "true");
+    done.textContent = L().ok;
     var size = parseInt(setting("fontSize", "16"), 10);
-    if (size >= 12 && size <= 40) input.style.fontSize = size + "px";
-    lbl.textContent = setting("label", lang === "fr" ? "Industrie" : "Industry");
-    hint.textContent = T[lang].hint + (multi ? " " + T[lang].hintMulti : "");
-    var dash = tableau.extensions.dashboardContent.dashboard;
+    if (size >= 12 && size <= 40) { box.style.fontSize = size + "px"; q.style.fontSize = size + "px"; list.style.fontSize = size + "px"; }
+    var d = dash();
     if (mode === "param") {
-      return dash.findParameterAsync(fieldName).then(function (p) {
+      return d.findParameterAsync(fieldName).then(function (p) {
         if (!p) throw new Error("no param");
         param = p;
         p.addEventListener(tableau.TableauEventType.ParameterChanged, function (ev) {
           ev.getParameterAsync().then(function (np) { param = np; loadParam(); });
         });
-        return loadParam();
+        loadParam();
       });
     }
-    // find a worksheet on this dashboard that carries the filter (shared filters update every sheet)
     var pref = setting("sheet", "");
-    var sheets = dash.worksheets.slice().sort(function (a, b) { return (b.name === pref) - (a.name === pref); });
+    var sheets = d.worksheets.slice().sort(function (a, b) { return (b.name === pref) - (a.name === pref); });
     var i = 0;
     function next() {
       if (i >= sheets.length) throw new Error("no sheet");
       var ws = sheets[i++];
       return ws.getFiltersAsync().then(function (fs) {
-        if (fs.some(function (x) { return x.fieldName === fieldName; })) { sheet = ws; return; }
-        return next();
+        if (fs.some(function (x) { return x.fieldName === fieldName; })) { sheet = ws; return; } return next();
       });
     }
     return next().then(function () {
-      dash.worksheets.forEach(function (ws) {
+      d.worksheets.forEach(function (ws) {
         ws.addEventListener(tableau.TableauEventType.FilterChanged, function () { loadFilter().catch(function () {}); });
       });
       return loadFilter();
     });
-  }).then(function () { input.disabled = false; })
-    .catch(function () { say(T[lang].missing); input.placeholder = T[lang].missing; });
+  }).then(function () { box.disabled = false; })
+    .catch(function () { txt.textContent = L().missing; say(L().missing); });
 })();
 </script>
 </body>
